@@ -12,7 +12,7 @@ import { useEffect, useState } from 'react';
 // FlatList: uzun listeleri verimli çizen liste
 // Image: resim, Pressable: basılabilen alan (düğme)
 // StyleSheet: stil tanımlama, Text: yazı, View: kutu
-import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 // Konu kartımdaki adres (K18 · c) Haritalar), language=tr-TR → metinler Türkçe gelir
 const API_URL = 'https://valorant-api.com/v1/maps?language=tr-TR';
@@ -25,6 +25,8 @@ export default function ListeEkrani() {
     const [yukleniyor, setYukleniyor] = useState(true);
     // hata: bir sorun olursa hata mesajını tutar (başta null = hata yok)
     const [hata, setHata] = useState(null);
+    // arama: arama kutusuna yazılan metin (başta boş)
+    const [arama, setArama] = useState('');
 
     // ---------------- 2. VERİYİ ÇEK ----------------
     // async: içinde bekleme (await) olan fonksiyon
@@ -65,6 +67,18 @@ export default function ListeEkrani() {
         haritalariGetir();
     }, []);
 
+    // ---------------- ARAMA (SÜZME) ----------------
+    // Asıl listeye (haritalar) dokunmuyoruz; her çizimde ondan süzülmüş bir kopya üretiyoruz.
+    // trim(): baştaki/sondaki boşlukları siler
+    // toLocaleLowerCase('tr'): Türkçe kurallarla küçük harfe çevirir (İ → i doğru çevrilsin)
+    const aranan = arama.trim().toLocaleLowerCase('tr');
+
+    // İki taraf da küçük harf → büyük/küçük harfe DUYARSIZ arama ("asc" = "ASC")
+    // includes: "bu yazının içinde şu geçiyor mu?" Arama boşsa hepsi true → tüm liste görünür
+    const filtrelenmis = haritalar.filter((harita) =>
+        harita.displayName.toLocaleLowerCase('tr').includes(aranan)
+    );
+
     // ---------------- 3. EKRAN ----------------
     // DURUM 1: Veri bekleniyorsa ortada dönen çark ve "Yükleniyor…" yazısı
     if (yukleniyor) {
@@ -89,30 +103,59 @@ export default function ListeEkrani() {
         );
     }
 
-    // DURUM 3: Veri geldiyse listeyi göster
+    // DURUM 3: Veri geldiyse arama kutusu + liste
     return (
-        <FlatList
-            // Hangi dizi listelenecek
-            data={haritalar}
-            // Her satırın benzersiz anahtarı (konu kartında anahtar: uuid)
-            keyExtractor={(item) => item.uuid}
-            // Tek bir satırın nasıl görüneceği; item = o anki harita
-            renderItem={({ item }) => (
-                <View style={styles.satir}>
-                    {/* İnternetten resim: adres uri ile verilir */}
-                    <Image source={{ uri: item.displayIcon }} style={styles.resim} />
-                    {/* Haritanın adı (displayName) */}
-                    <Text style={styles.ad}>{item.displayName}</Text>
-                </View>
-            )}
-            // Satırların arasına ince çizgi
-            ItemSeparatorComponent={() => <View style={styles.ayrac} />}
-        />
+        // İki bileşeni (kutu + liste) bir arada tutan kapsayıcı
+        <View style={styles.kapsayici}>
+            {/* Arama kutusu: value + onChangeText = kontrollü bileşen (yazı her zaman state'ten gelir) */}
+            <TextInput
+                style={styles.arama}
+                placeholder="Harita ara…"
+                placeholderTextColor="#768079"
+                value={arama}
+                onChangeText={setArama}
+                autoCorrect={false}
+                autoCapitalize="none"
+            />
+
+            <FlatList
+                // Artık süzülmüş liste gösteriliyor
+                data={filtrelenmis}
+                // Her satırın benzersiz anahtarı (konu kartında anahtar: uuid)
+                keyExtractor={(item) => item.uuid}
+                // Tek bir satırın nasıl görüneceği; item = o anki harita
+                renderItem={({ item }) => (
+                    <View style={styles.satir}>
+                        {/* İnternetten resim: adres uri ile verilir */}
+                        <Image source={{ uri: item.displayIcon }} style={styles.resim} />
+                        {/* Haritanın adı (displayName) */}
+                        <Text style={styles.ad}>{item.displayName}</Text>
+                    </View>
+                )}
+                // Satırların arasına ince çizgi
+                ItemSeparatorComponent={() => <View style={styles.ayrac} />}
+            />
+        </View>
     );
 }
 
 // ---------------- 4. STİLLER ----------------
 const styles = StyleSheet.create({
+    // Arama kutusu + listeyi saran kutu
+    kapsayici: {
+        flex: 1,
+    },
+    // Arama kutusu
+    arama: {
+        height: 44,
+        marginHorizontal: 16,
+        marginBottom: 8,
+        paddingHorizontal: 12,
+        borderRadius: 10,
+        backgroundColor: '#1f2d3a',
+        color: '#ece8e1',          // yazılan yazının rengi
+        fontSize: 16,
+    },
     // Yükleniyor ve hata ekranı: içeriği tam ortaya koyar
     orta: {
         flex: 1,                  // bütün alanı kapla
