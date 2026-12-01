@@ -17,7 +17,8 @@ import { ActivityIndicator, FlatList, Image, Pressable, StyleSheet, Text, TextIn
 // Konu kartımdaki adres (K18 · c) Haritalar), language=tr-TR → metinler Türkçe gelir
 const API_URL = 'https://valorant-api.com/v1/maps?language=tr-TR';
 
-export default function ListeEkrani() {
+// navigation: React Navigation'ın her ekrana verdiği "sürücü"; başka ekrana gitmek için kullanılır
+export default function ListeEkrani({ navigation }) {
     // ---------------- 1. DURUM (STATE) ----------------
     // haritalar: API'den gelen harita listesi (başta boş dizi)
     const [haritalar, setHaritalar] = useState([]);
@@ -125,12 +126,17 @@ export default function ListeEkrani() {
                 keyExtractor={(item) => item.uuid}
                 // Tek bir satırın nasıl görüneceği; item = o anki harita
                 renderItem={({ item }) => (
-                    <View style={styles.satir}>
+                    // Pressable: dokunulabilen satır. Dokununca Detay ekranını aç
+                    // ve haritanın tamamını { harita: item } paketiyle yolla (route.params)
+                    <Pressable
+                        style={styles.satir}
+                        onPress={() => navigation.navigate('Detay', { harita: item })}
+                    >
                         {/* İnternetten resim: adres uri ile verilir */}
                         <Image source={{ uri: item.displayIcon }} style={styles.resim} />
                         {/* Haritanın adı (displayName) */}
                         <Text style={styles.ad}>{item.displayName}</Text>
-                    </View>
+                    </Pressable>
                 )}
                 // Satırların arasına ince çizgi
                 ItemSeparatorComponent={() => <View style={styles.ayrac} />}
