@@ -6,7 +6,11 @@
 // ==========================================================
 
 // ScrollView: içerik ekrana sığmazsa kaydırılabilsin (tek kayıt olduğu için FlatList gerekmez)
-import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
+// useState: kayıtlı mı bilgisini tutmak için, useEffect: ekran açılınca kontrol etmek için
+import { useEffect, useState } from 'react';
+import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+// Kendi yazdığımız kayıt fonksiyonları (../ = bir üst klasöre çık, çünkü bu dosya screens içinde)
+import { cikar, kaydet, kayitliMi } from '../storage';
 
 // route: React Navigation'ın verdiği "teslim alınan paket"; içinde route.params var
 export default function DetayEkrani({ route }) {
@@ -19,7 +23,31 @@ export default function DetayEkrani({ route }) {
     const aciklama =
         harita.narrativeDescription || 'API bu harita için açıklama göndermiyor.';
 
-    // ---------------- 2. EKRAN ----------------
+    // ---------------- 2. KAYIT DURUMU ----------------
+    // kayitli: bu harita kaydedilenlerde var mı? (düğmenin yazısını ve rengini belirler)
+    const [kayitli, setKayitli] = useState(false);
+
+    // Ekran açılınca telefondaki kayıtlara bak → bu harita kayıtlı mı?
+    // [harita.uuid]: farklı bir haritayla açılırsa yeniden kontrol et
+    useEffect(() => {
+        const kontrolEt = async () => {
+            const sonuc = await kayitliMi(harita.uuid);
+            setKayitli(sonuc);
+        };
+        kontrolEt();
+    }, [harita.uuid]);
+
+    // Düğmeye basınca: kayıtlıysa çıkar, değilse kaydet; sonra state'i güncelle
+    const kaydetVeyaCikar = async () => {
+        if (kayitli) {
+            await cikar(harita.uuid);
+            setKayitli(false);
+        } else {
+            await kaydet(harita);
+            setKayitli(true);
+        }
+    };
+    // ---------------- 3. EKRAN ----------------
     return (
         <ScrollView>
             {/* KONU KARTI: detayda büyük görsel (splash) */}
@@ -34,6 +62,18 @@ export default function DetayEkrani({ route }) {
                 {harita.tacticalDescription && (
                     <Text style={styles.rozet}>{harita.tacticalDescription}</Text>
                 )}
+
+                {/* KAYDET / ÇIKAR DÜĞMESİ
+                    style dizisi: kayıtlıysa dugmeKayitli stili dugme'nin üstüne yazılır (renk değişir)
+                    Yazı: kayitli ? doğruysa : yanlışsa (üçlü operatör) */}
+                <Pressable
+                    style={[styles.dugme, kayitli && styles.dugmeKayitli]}
+                    onPress={kaydetVeyaCikar}
+                >
+                    <Text style={styles.dugmeYazi}>
+                        {kayitli ? 'Kaydedilenlerden çıkar' : 'Kaydet'}
+                    </Text>
+                </Pressable>
 
                 {/* KONU KARTI: açıklama (narrativeDescription ya da yedek yazı) */}
                 <Text style={styles.baslik}>Açıklama</Text>
@@ -51,7 +91,7 @@ export default function DetayEkrani({ route }) {
     );
 }
 
-// ---------------- 3. STİLLER ----------------
+// ---------------- 4. STİLLER ----------------
 const styles = StyleSheet.create({
     // Büyük görsel: ekran genişliğinde, 220 yüksekliğinde
     buyukResim: {
@@ -93,5 +133,23 @@ const styles = StyleSheet.create({
         color: '#ece8e1',
         fontSize: 16,
         lineHeight: 22,
+    },
+    // Kaydet düğmesi (kırmızı)
+    dugme: {
+        marginTop: 16,
+        paddingVertical: 12,
+        borderRadius: 10,
+        alignItems: 'center',
+        backgroundColor: '#ff4655',
+    },
+    // Kayıtlıyken düğmenin rengi (koyu) → dugme stilinin ÜSTÜNE yazılır
+    dugmeKayitli: {
+        backgroundColor: '#2a3a47',
+    },
+    // Düğmenin yazısı
+    dugmeYazi: {
+        color: '#fff',
+        fontSize: 16,
+        fontWeight: 'bold',
     },
 });
