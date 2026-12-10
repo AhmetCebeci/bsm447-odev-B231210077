@@ -8,7 +8,7 @@
 // ScrollView: içerik ekrana sığmazsa kaydırılabilsin (tek kayıt olduğu için FlatList gerekmez)
 // useState: kayıtlı mı bilgisini tutmak için, useEffect: ekran açılınca kontrol etmek için
 import { useEffect, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 // Kendi yazdığımız kayıt fonksiyonları (../ = bir üst klasöre çık, çünkü bu dosya screens içinde)
 import { cikar, kaydet, kayitliMi } from '../storage';
 
@@ -37,16 +37,35 @@ export default function DetayEkrani({ route }) {
         kontrolEt();
     }, [harita.uuid]);
 
-    // Düğmeye basınca: kayıtlıysa çıkar, değilse kaydet; sonra state'i güncelle
+    // Düğmeye basınca: kayıtlıysa ÖNCE ONAY SOR sonra çıkar; değilse direkt kaydet
     const kaydetVeyaCikar = async () => {
         if (kayitli) {
-            await cikar(harita.uuid);
-            setKayitli(false);
+            // EK KURAL 4: Silerken onay → "Emin misiniz?" penceresi
+            // Alert cevabı BEKLEMEZ; o yüzden silme işi "Çıkar" düğmesinin onPress'inin İÇİNDE
+            Alert.alert(
+                'Emin misiniz?',                                          // başlık
+                harita.displayName + ' kaydedilenlerden çıkarılsın mı?',  // mesaj
+                [
+                    // Vazgeç: onPress yok → pencere kapanır, kayıt KALIR
+                    { text: 'Vazgeç', style: 'cancel' },
+                    // Çıkar: basılırsa telefondan sil ve düğmeyi "Kaydet"e döndür
+                    {
+                        text: 'Çıkar',
+                        style: 'destructive',   // iPhone'da kırmızı görünür
+                        onPress: async () => {
+                            await cikar(harita.uuid);
+                            setKayitli(false);
+                        },
+                    },
+                ]
+            );
         } else {
+            // Kaydetmede onay yok (kural sadece çıkarmayı kapsıyor)
             await kaydet(harita);
             setKayitli(true);
         }
     };
+
     // ---------------- 3. EKRAN ----------------
     return (
         <ScrollView>

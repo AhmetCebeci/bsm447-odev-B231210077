@@ -8,7 +8,7 @@
 // useState: kayıtları tutmak için
 // useCallback: useFocusEffect'e verilen fonksiyonu sabitlemek için (her çizimde yeniden oluşmasın)
 import { useCallback, useState } from 'react';
-import { FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Image, Pressable, StyleSheet, Text, View } from 'react-native';
 // useFocusEffect: ekran HER ÖNE GELDİĞİNDE çalışır (sekmeye her basışta, Detay'dan her dönüşte)
 import { useFocusEffect } from '@react-navigation/native';
 // Kendi kayıt fonksiyonlarımız (../ = bir üst klasör)
@@ -36,11 +36,26 @@ export default function KaydedilenlerEkrani({ navigation }) {
         }, [])
     );
 
-    // ✕ düğmesi: telefondan sil, sonra listeyi yeniden oku
-    // (8. commit'te buraya "Emin misiniz?" onayı gelecek)
-    const kayittanCikar = async (uuid) => {
-        await cikar(uuid);
-        yukle();
+    // ✕ düğmesi → EK KURAL 4: Silerken onay
+    // Artık bütün haritayı alıyor (mesajda adını göstermek için)
+    const kayittanCikar = (harita) => {
+        Alert.alert(
+            'Emin misiniz?',
+            harita.displayName + ' kaydedilenlerden çıkarılsın mı?',
+            [
+                // Vazgeç → hiçbir şey yapma, kayıt kalır
+                { text: 'Vazgeç', style: 'cancel' },
+                // Çıkar → telefondan sil, sonra listeyi yeniden oku
+                {
+                    text: 'Çıkar',
+                    style: 'destructive',
+                    onPress: async () => {
+                        await cikar(harita.uuid);
+                        yukle();
+                    },
+                },
+            ]
+        );
     };
 
     // ---------------- 3. EKRAN ----------------
@@ -61,7 +76,7 @@ export default function KaydedilenlerEkrani({ navigation }) {
                     <Text style={styles.ad}>{item.displayName}</Text>
 
                     {/* İç içe Pressable: dokunulan EN İÇTEKİ çalışır → ✕'e basınca Detay açılmaz */}
-                    <Pressable style={styles.silDugme} onPress={() => kayittanCikar(item.uuid)}>
+                    <Pressable style={styles.silDugme} onPress={() => kayittanCikar(item)}>
                         <Text style={styles.silYazi}>✕</Text>
                     </Pressable>
                 </Pressable>
