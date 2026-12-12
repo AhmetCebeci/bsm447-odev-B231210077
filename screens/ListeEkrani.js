@@ -154,6 +154,7 @@ const styles = StyleSheet.create({
     // Arama kutusu
     arama: {
         height: 44,
+        marginTop: 12,             // üst başlık çubuğuna yapışmasın
         marginHorizontal: 16,
         marginBottom: 8,
         paddingHorizontal: 12,
